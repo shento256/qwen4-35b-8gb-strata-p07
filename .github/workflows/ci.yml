@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile OpenAI shim
+        run: python3 -m py_compile strata_openai_shim.py
+
+      - name: Check prompts JSON and shootout CSV
+        run: |
+          python3 - <<'PY'
+          import csv, json
+          from pathlib import Path
+
+          prompts = json.loads(Path("bench_quality_prompts.json").read_text(encoding="utf-8"))
+          items = prompts["prompts"]
+          assert len(items) == 12, len(items)
+          ids = [p["id"] for p in items]
+          assert ids == ["M1", "M2", "M3", "C1", "C2", "C3", "L1", "L2", "L3", "T1", "T2", "T3"], ids
+          print("JSON OK: bench_quality_prompts.json has 12 prompts:", ", ".join(ids))
+
+          rows = list(csv.DictReader(Path("shootout_prompts.csv").open(encoding="utf-8")))
+          assert len(rows) == 36, len(rows)
+          p07 = [r for r in rows if r["label"] == "Strata_P07_1gpu_ADIQ2_dflash2_exact"]
+          assert len(p07) == 12, len(p07)
+          passed = sum(1 for r in p07 if r["pass"] == "True")
+          assert passed == 12, passed
+          mean = round(sum(float(r["decode_tps"]) for r in p07) / len(p07), 2)
+          assert mean == 150.38, mean
+          print(f"CSV OK: shootout_prompts.csv has {len(rows)} rows; P07 = {passed}/12 PASS; mean decode_tps = {mean}")
+
+          summary = list(csv.DictReader(Path("shootout_summary.csv").open(encoding="utf-8")))
+          s07 = [r for r in summary if r["label"] == "Strata_P07_1gpu_ADIQ2_dflash2_exact"]
+          assert len(s07) == 1, len(s07)
+          assert s07[0]["score"] == "12" and s07[0]["max_score"] == "12"
+          assert float(s07[0]["mean_decode_tps"]) == 150.38
+          print("SUMMARY OK: P07 score 12/12, mean_decode_tps 150.38")
+          PY
+
+      - name: Privacy check
+        run: |
+          python3 - <<'PY'
+          import re, subprocess
+          from pathlib import Path
+
+          patterns = [
+              re.compile(r"[A-Za-z]:\\Users\\", re.I),
+              re.compile(r"D:[\\/]+AI\b", re.I),
+              re.compile(r"\.ts\.net\b", re.I),
+              re.compile(r"[A-Za-z0-9._%+-]+@(?:gmail|outlook|hotmail|icloud|yahoo)\.com\b", re.I),
+          ]
+          files = [f for f in subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0") if f]
+          hits = []
+          for rel in files:
+              if rel == ".github/workflows/ci.yml":
+                  continue
+              text = Path(rel).read_bytes().decode("utf-8", errors="ignore")
+              for pat in patterns:
+                  if pat.search(text):
+                      hits.append(rel)
+          if hits:
+              for rel in sorted(set(hits)):
+                  print("PRIVACY FAIL:", rel)
+              raise SystemExit(1)
+          print(f"PRIVACY OK: scanned {len(files)} tracked files; no personal paths, tailnets, or emails")
+          PY

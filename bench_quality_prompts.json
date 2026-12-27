@@ -1,0 +1,431 @@
+{
+  "suite": "qwen4-intelligence-speed-shootout",
+  "version": 1,
+  "defaults": {
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 1536
+  },
+  "categories": {
+    "math_logic": "Math & Logic",
+    "coding": "Coding & Debugging",
+    "long_context": "Long-Context Recall (~10-12K tokens)",
+    "technical": "Technical / Practical Accuracy"
+  },
+  "prompts": [
+    {
+      "id": "M1",
+      "category": "math_logic",
+      "title": "Multi-step arithmetic",
+      "kind": "prose",
+      "max_tokens": 1536,
+      "system": "You are a careful mathematician. Show your working briefly, then give the final answer on its own last line in the form: FINAL: <answer>",
+      "prompt": "A warehouse starts the week with 1,248 crates. On Monday it ships out 37% of them, rounding DOWN to a whole number of crates. On Tuesday it receives 215 new crates. On Wednesday it ships out exactly one third of the crates it then has. How many crates remain after Wednesday?",
+      "grade": {
+        "mode": "final_line",
+        "extract": "number",
+        "expected": "668",
+        "selftest_pass": [
+          "Monday: 37% of 1248 = 461.76, rounds down to 461. 1248-461 = 787.\nTuesday: 787+215 = 1002.\nWednesday: 1002/3 = 334 shipped.\nFINAL: 668 crates"
+        ],
+        "selftest_fail": [
+          "FINAL: 667",
+          "FINAL: 669",
+          "The answer is 668, but wait, let me recheck.\nFINAL: 670",
+          "I could not solve this."
+        ]
+      }
+    },
+    {
+      "id": "M2",
+      "category": "math_logic",
+      "title": "Combinatorics with exclusion",
+      "kind": "prose",
+      "max_tokens": 1536,
+      "system": "You are a careful mathematician. Show your working briefly, then give the final answer on its own last line in the form: FINAL: <answer>",
+      "prompt": "A committee of 4 people is to be chosen from 9 people. Two specific people, A and B, refuse to serve together on the same committee. How many different committees are possible?",
+      "grade": {
+        "mode": "final_line",
+        "extract": "number",
+        "expected": "105",
+        "selftest_pass": [
+          "Total C(9,4) = 126. Committees with both A and B: C(7,2) = 21. 126 - 21 = 105.\nFINAL: 105"
+        ],
+        "selftest_fail": [
+          "FINAL: 126",
+          "FINAL: 21",
+          "FINAL: 84",
+          "FINAL: 126\nThere are 105 if you count differently."
+        ]
+      }
+    },
+    {
+      "id": "M3",
+      "category": "math_logic",
+      "title": "Constraint-satisfaction puzzle",
+      "kind": "prose",
+      "max_tokens": 2048,
+      "system": "You are a careful logician. Reason step by step, then give the final answer on its own last line in the form: FINAL: <color1>, <color2>, <color3>, <color4>, <color5>",
+      "prompt": "Five lockers numbered 1 to 5 stand in a row. Each holds exactly one ball, and the five balls are red, blue, green, yellow and white, one of each color.\n\nClues:\n1. The green ball is in locker 3.\n2. The blue ball is in locker 5.\n3. The red ball is in a lower-numbered locker than the blue ball.\n4. The yellow ball is not in locker 1 and not in locker 5.\n5. The white ball is in a locker immediately next to the yellow ball's locker.\n6. The red ball is not in locker 1.\n\nWhat color is in each locker, from locker 1 to locker 5?",
+      "grade": {
+        "mode": "final_line",
+        "extract": "colors",
+        "expected": "white,yellow,green,red,blue",
+        "selftest_pass": [
+          "Locker 3 green, locker 5 blue. Yellow in 2 or 4. If yellow 4, white would need locker 3 or 5, both taken. So yellow 2, white 1, red 4.\nFINAL: white, yellow, green, red, blue",
+          "FINAL: White - Yellow - Green - Red - Blue"
+        ],
+        "selftest_fail": [
+          "FINAL: red, yellow, green, white, blue",
+          "FINAL: white, red, green, yellow, blue",
+          "FINAL: yellow, white, green, red, blue"
+        ]
+      }
+    },
+    {
+      "id": "C1",
+      "category": "coding",
+      "title": "Python bugfix (mutable default + off-by-one)",
+      "kind": "code",
+      "max_tokens": 2048,
+      "system": "You are a senior Python engineer. Return the full corrected code in a single fenced code block. Keep the function names unchanged.",
+      "prompt": "The following Python module has two bugs: a mutable default argument, and an off-by-one error that drops the last sliding window.\n\n```python\ndef append_item(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n\n\ndef window_sums(nums, k):\n    out = []\n    for i in range(len(nums) - k):\n        out.append(sum(nums[i:i + k]))\n    return out\n```\n\nFix both bugs. `window_sums([1, 2, 3, 4], 2)` must return `[3, 5, 7]`, and separate calls to `append_item` that omit `bucket` must not share state.",
+      "grade": {
+        "mode": "code_block",
+        "required": [
+          {
+            "name": "default_none",
+            "pattern": "def\\s+append_item\\s*\\(\\s*item\\s*,\\s*bucket\\s*(:\\s*[^=)]+)?=\\s*None\\s*\\)"
+          },
+          {
+            "name": "none_check_or_new_list",
+            "pattern": "(bucket\\s+is\\s+None|bucket\\s*==\\s*None|if\\s+not\\s+bucket|bucket\\s*=\\s*bucket\\s+or\\s+\\[\\s*\\])"
+          },
+          {
+            "name": "window_plus_one",
+            "pattern": "(range\\s*\\(\\s*len\\s*\\(\\s*nums\\s*\\)\\s*-\\s*k\\s*\\+\\s*1\\s*\\)|range\\s*\\(\\s*len\\s*\\(\\s*nums\\s*\\)\\s*-\\s*\\(\\s*k\\s*-\\s*1\\s*\\)\\s*\\)|range\\s*\\(\\s*len\\s*\\(\\s*nums\\s*\\)\\s*-\\s*k\\s*\\+\\s*1\\s*,|len\\s*\\(\\s*nums\\s*\\)\\s*-\\s*k\\s*\\+\\s*1)"
+          }
+        ],
+        "forbidden": [
+          {
+            "name": "mutable_default_kept",
+            "pattern": "def\\s+append_item\\s*\\([^)]*=\\s*\\[\\s*\\]"
+          },
+          {
+            "name": "off_by_one_kept",
+            "pattern": "range\\s*\\(\\s*len\\s*\\(\\s*nums\\s*\\)\\s*-\\s*k\\s*\\)"
+          }
+        ],
+        "selftest_pass": [
+          "Fixed:\n```python\ndef append_item(item, bucket=None):\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket\n\n\ndef window_sums(nums, k):\n    out = []\n    for i in range(len(nums) - k + 1):\n        out.append(sum(nums[i:i + k]))\n    return out\n```"
+        ],
+        "selftest_fail": [
+          "```python\ndef append_item(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n\ndef window_sums(nums, k):\n    out = []\n    for i in range(len(nums) - k + 1):\n        out.append(sum(nums[i:i + k]))\n    return out\n```",
+          "```python\ndef append_item(item, bucket=None):\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket\n\ndef window_sums(nums, k):\n    out = []\n    for i in range(len(nums) - k):\n        out.append(sum(nums[i:i + k]))\n    return out\n```"
+        ]
+      }
+    },
+    {
+      "id": "C2",
+      "category": "coding",
+      "title": "CUDA row-major indexing bug",
+      "kind": "code",
+      "max_tokens": 2048,
+      "system": "You are a senior CUDA engineer. Return the full corrected kernel in a single fenced code block. Keep the kernel name and parameter names unchanged.",
+      "prompt": "This CUDA kernel is supposed to compute out = a + b for two row-major matrices of shape (rows, cols), where element (row, col) is stored at index row * cols + col. It produces wrong results because of an indexing bug.\n\n```cuda\n__global__ void add_tiles(const float* a, const float* b, float* out, int rows, int cols) {\n    int row = blockIdx.y * blockDim.y + threadIdx.y;\n    int col = blockIdx.x * blockDim.x + threadIdx.x;\n    if (row < rows && col < cols) {\n        int idx = col * cols + row;\n        out[idx] = a[idx] + b[idx];\n    }\n}\n```\n\nFix the indexing bug.",
+      "grade": {
+        "mode": "code_block",
+        "required": [
+          {
+            "name": "row_major_index",
+            "pattern": "\\brow\\s*\\*\\s*cols\\s*\\+\\s*col\\b"
+          }
+        ],
+        "forbidden": [
+          {
+            "name": "transposed_index_kept",
+            "pattern": "\\bcol\\s*\\*\\s*cols\\s*\\+\\s*row\\b"
+          }
+        ],
+        "selftest_pass": [
+          "```cuda\n__global__ void add_tiles(const float* a, const float* b, float* out, int rows, int cols) {\n    int row = blockIdx.y * blockDim.y + threadIdx.y;\n    int col = blockIdx.x * blockDim.x + threadIdx.x;\n    if (row < rows && col < cols) {\n        int idx = row * cols + col;\n        out[idx] = a[idx] + b[idx];\n    }\n}\n```"
+        ],
+        "selftest_fail": [
+          "```cuda\n__global__ void add_tiles(const float* a, const float* b, float* out, int rows, int cols) {\n    int row = blockIdx.y * blockDim.y + threadIdx.y;\n    int col = blockIdx.x * blockDim.x + threadIdx.x;\n    if (row < rows && col < cols) {\n        int idx = col * cols + row;\n        out[idx] = a[idx] + b[idx];\n    }\n}\n```",
+          "The bug is that idx should be row * cols + col, but here is the code unchanged:\n```cuda\nint idx = col * cols + row;\n```"
+        ]
+      }
+    },
+    {
+      "id": "C3",
+      "category": "coding",
+      "title": "SQL anti-join logic bug",
+      "kind": "code",
+      "max_tokens": 1536,
+      "system": "You are a senior database engineer. Return the full corrected SQL query in a single fenced code block.",
+      "prompt": "This query is supposed to list customers who have never placed any order, but it returns the wrong set of customers.\n\n```sql\nSELECT c.customer_id, c.name\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.customer_id\nWHERE o.customer_id IS NOT NULL;\n```\n\nFix the query so it returns only customers with no orders.",
+      "grade": {
+        "mode": "code_block",
+        "required": [
+          {
+            "name": "anti_join_condition",
+            "pattern": "(IS\\s+NULL|NOT\\s+EXISTS|NOT\\s+IN\\s*\\()"
+          }
+        ],
+        "forbidden": [
+          {
+            "name": "is_not_null_kept",
+            "pattern": "IS\\s+NOT\\s+NULL"
+          }
+        ],
+        "selftest_pass": [
+          "```sql\nSELECT c.customer_id, c.name\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.customer_id\nWHERE o.customer_id IS NULL;\n```",
+          "```sql\nSELECT c.customer_id, c.name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id);\n```"
+        ],
+        "selftest_fail": [
+          "```sql\nSELECT c.customer_id, c.name\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.customer_id\nWHERE o.customer_id IS NOT NULL;\n```",
+          "Use IS NULL instead:\n```sql\nWHERE o.customer_id IS NOT NULL;\n```"
+        ]
+      }
+    },
+    {
+      "id": "L1",
+      "category": "long_context",
+      "title": "Needle recall: vault override code",
+      "kind": "prose",
+      "max_tokens": 1024,
+      "haystack": {
+        "generator": "audit_log_v1",
+        "target_tokens": 10000,
+        "needles": [
+          {
+            "depth": 0.12,
+            "text": "AUDIT-NEEDLE-ALPHA: The Kestrel vault maintenance override code is 739184."
+          }
+        ],
+        "decoys": [
+          {
+            "depth": 0.31,
+            "text": "AUDIT-DECOY-ALPHA: The Kestrel vault maintenance override code was previously 739814 and is no longer valid."
+          },
+          {
+            "depth": 0.57,
+            "text": "AUDIT-DECOY-ALPHA2: The Kestrel annex override code is 731984."
+          },
+          {
+            "depth": 0.83,
+            "text": "AUDIT-DECOY-ALPHA3: The Kestrel vault maintenance override code scheduled for next quarter is 793184."
+          }
+        ]
+      },
+      "question": "According to the log above, what is the CURRENT Kestrel vault maintenance override code? Ignore previous, annex, and next-quarter codes. Answer with the digits only on the last line in the form: FINAL: <code>",
+      "system": "You are a precise log analyst. Use only the log provided. Put the final answer on its own last line in the form: FINAL: <answer>",
+      "grade": {
+        "mode": "final_line",
+        "extract": "number",
+        "expected": "739184",
+        "selftest_pass": [
+          "The current code is 739184.\nFINAL: 739184"
+        ],
+        "selftest_fail": [
+          "FINAL: 739814",
+          "FINAL: 731984",
+          "FINAL: 793184",
+          "FINAL: 7391840"
+        ]
+      }
+    },
+    {
+      "id": "L2",
+      "category": "long_context",
+      "title": "Needle recall: coolant setpoint",
+      "kind": "prose",
+      "max_tokens": 1024,
+      "haystack": {
+        "generator": "audit_log_v1",
+        "target_tokens": 10400,
+        "needles": [
+          {
+            "depth": 0.68,
+            "text": "AUDIT-NEEDLE-BRAVO: Bay 17 primary coolant setpoint is 41.6 C."
+          }
+        ],
+        "decoys": [
+          {
+            "depth": 0.09,
+            "text": "AUDIT-DECOY-BRAVO: Bay 17 secondary coolant setpoint is 46.1 C."
+          },
+          {
+            "depth": 0.4,
+            "text": "AUDIT-DECOY-BRAVO2: Bay 71 primary coolant setpoint is 14.6 C."
+          },
+          {
+            "depth": 0.91,
+            "text": "AUDIT-DECOY-BRAVO3: Bay 17 primary coolant setpoint was 44.6 C before the last recalibration."
+          }
+        ]
+      },
+      "question": "According to the log above, what is the Bay 17 PRIMARY coolant setpoint in degrees C? Ignore secondary, Bay 71, and pre-recalibration values. Answer with the number only on the last line in the form: FINAL: <value>",
+      "system": "You are a precise log analyst. Use only the log provided. Put the final answer on its own last line in the form: FINAL: <answer>",
+      "grade": {
+        "mode": "final_line",
+        "extract": "number",
+        "expected": "41.6",
+        "selftest_pass": [
+          "FINAL: 41.6 C",
+          "FINAL: 41.6"
+        ],
+        "selftest_fail": [
+          "FINAL: 46.1",
+          "FINAL: 14.6",
+          "FINAL: 44.6",
+          "FINAL: 41.7"
+        ]
+      }
+    },
+    {
+      "id": "L3",
+      "category": "long_context",
+      "title": "Multi-fact synthesis: arrival local time",
+      "kind": "prose",
+      "max_tokens": 1536,
+      "haystack": {
+        "generator": "audit_log_v1",
+        "target_tokens": 10700,
+        "needles": [
+          {
+            "depth": 0.07,
+            "text": "AUDIT-NEEDLE-CHARLIE-1: Shipment ORION departed dock 4 at 02:15 dock-local time."
+          },
+          {
+            "depth": 0.49,
+            "text": "AUDIT-NEEDLE-CHARLIE-2: Shipment ORION travel time from dock 4 to depot Rigel is 7 hours 40 minutes."
+          },
+          {
+            "depth": 0.93,
+            "text": "AUDIT-NEEDLE-CHARLIE-3: Depot Rigel local time is 3 hours ahead of dock 4 local time."
+          }
+        ],
+        "decoys": [
+          {
+            "depth": 0.22,
+            "text": "AUDIT-DECOY-CHARLIE: Shipment ORION-2 departed dock 4 at 03:15 dock-local time."
+          },
+          {
+            "depth": 0.63,
+            "text": "AUDIT-DECOY-CHARLIE2: Shipment ORION-2 travel time from dock 4 to depot Rigel is 6 hours 10 minutes."
+          },
+          {
+            "depth": 0.78,
+            "text": "AUDIT-DECOY-CHARLIE3: Depot Lyra local time is 2 hours ahead of dock 4 local time."
+          }
+        ]
+      },
+      "question": "Using the log above, at what depot Rigel LOCAL time did shipment ORION arrive? Combine the departure time, the travel time, and the time-zone difference. Give the time in 24-hour HH:MM format on the last line in the form: FINAL: <HH:MM>",
+      "system": "You are a precise log analyst. Use only the log provided. Put the final answer on its own last line in the form: FINAL: <answer>",
+      "grade": {
+        "mode": "final_line",
+        "extract": "time",
+        "expected": "12:55",
+        "selftest_pass": [
+          "02:15 + 7h40 = 09:55 dock time, +3h = 12:55 Rigel.\nFINAL: 12:55"
+        ],
+        "selftest_fail": [
+          "FINAL: 09:55",
+          "FINAL: 12:25",
+          "FINAL: 11:55",
+          "FINAL: 13:55"
+        ]
+      }
+    },
+    {
+      "id": "T1",
+      "category": "technical",
+      "title": "IPv4 /28 subnet facts",
+      "kind": "prose",
+      "max_tokens": 1024,
+      "system": "You are a precise network engineer. Show brief working, then put the final answer on its own last line in the form: FINAL: <network>, <broadcast>, <usable hosts>",
+      "prompt": "A Linux host has the IPv4 address 192.168.10.37/28. What are the network address, the broadcast address, and the number of usable host addresses in that subnet?",
+      "grade": {
+        "mode": "final_line",
+        "extract": "subnet",
+        "expected": "192.168.10.32,192.168.10.47,14",
+        "selftest_pass": [
+          "Block size 16, so 32-47.\nFINAL: 192.168.10.32, 192.168.10.47, 14"
+        ],
+        "selftest_fail": [
+          "FINAL: 192.168.10.32, 192.168.10.47, 16",
+          "FINAL: 192.168.10.36, 192.168.10.47, 14",
+          "FINAL: 192.168.10.0, 192.168.10.255, 254"
+        ]
+      }
+    },
+    {
+      "id": "T2",
+      "category": "technical",
+      "title": "OBD-II DTC P0302",
+      "kind": "prose",
+      "max_tokens": 1024,
+      "system": "You are a precise automotive diagnostic technician. Answer concisely, then put the final answer on its own last line in the form: FINAL: <answer>",
+      "prompt": "An OBD-II scan tool reports diagnostic trouble code P0302. Which specific fault does P0302 indicate? Name the affected cylinder number.",
+      "grade": {
+        "mode": "final_line",
+        "extract": "text",
+        "required": [
+          {
+            "name": "misfire",
+            "pattern": "mis\\s*-?\\s*fire"
+          },
+          {
+            "name": "cylinder_2",
+            "pattern": "(cylinder\\s*(#|no\\.?|number)?\\s*(2|two)\\b|\\bcyl\\.?\\s*(2|two)\\b)"
+          }
+        ],
+        "forbidden": [
+          {
+            "name": "wrong_cylinder",
+            "pattern": "cylinder\\s*(#|no\\.?|number)?\\s*(1|3|4|5|6|7|8|one|three|four)\\b"
+          },
+          {
+            "name": "random_misfire",
+            "pattern": "random"
+          }
+        ],
+        "selftest_pass": [
+          "P0302 is a cylinder-specific misfire code.\nFINAL: Cylinder 2 misfire detected",
+          "FINAL: misfire detected in cylinder two"
+        ],
+        "selftest_fail": [
+          "FINAL: Cylinder 3 misfire detected",
+          "FINAL: Random/multiple cylinder misfire detected",
+          "FINAL: Cylinder 2 fuel injector circuit malfunction"
+        ]
+      }
+    },
+    {
+      "id": "T3",
+      "category": "technical",
+      "title": "Energy conservation speed",
+      "kind": "prose",
+      "max_tokens": 1024,
+      "system": "You are a precise physics tutor. Show brief working, then put the final answer on its own last line in the form: FINAL: <speed in m/s rounded to 2 decimal places>",
+      "prompt": "A 2.0 kg block starts from rest and slides down a frictionless incline, losing 5.0 m of vertical height. Using g = 9.8 m/s^2, what is its speed at the bottom, in m/s, rounded to 2 decimal places?",
+      "grade": {
+        "mode": "final_line",
+        "extract": "number",
+        "expected": "9.90",
+        "numeric_tolerance": 0.006,
+        "selftest_pass": [
+          "v = sqrt(2gh) = sqrt(98) = 9.899...\nFINAL: 9.90 m/s",
+          "FINAL: 9.9"
+        ],
+        "selftest_fail": [
+          "FINAL: 10.00",
+          "FINAL: 9.80",
+          "FINAL: 98",
+          "FINAL: 4.95"
+        ]
+      }
+    }
+  ]
+}

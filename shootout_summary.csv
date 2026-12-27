@@ -1,0 +1,4 @@
+timestamp,label,base_url,score,max_score,math_logic,coding,long_context,technical,head_ok_count,mean_decode_tps,mean_ttft_ms,mean_ttft_longctx_ms,total_output_tokens,wall_s
+2026-12-25T10:46:17,Strata_P08_1gpu_ADIQ2_dflash2_fast,http://127.0.0.1:8091,12,12,3,3,3,3,12,149.27,1227.7,3517.3,1483,25.6
+2026-12-25T10:48:47,Strata_P06_1gpu_GSQIQ2S_dflash2_fast,http://127.0.0.1:8091,11,12,2,3,3,3,12,127.81,1361.5,3971.1,1119,26.1
+2026-12-25T10:51:09,Strata_P07_1gpu_ADIQ2_dflash2_exact,http://127.0.0.1:8091,12,12,3,3,3,3,12,150.38,1195.6,3520,1678,26.5
