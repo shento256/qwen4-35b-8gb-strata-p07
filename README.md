@@ -26,6 +26,20 @@
 
 Per-prompt numbers are in [shootout_leaderboard.md](shootout_leaderboard.md) and [shootout_prompts.csv](shootout_prompts.csv).
 
+## Gauntlet v1.1 Deep Torture (`Gv1.1DT`) — 10-Turn Agentic Coding Addendum
+
+A follow-up multi-turn stress test of the same Strata P07 setup: Qwen4-35B-A3B, quant **AD-IQ2**, one 8 GB RTX 3070 Ti. Three private coding repos were each run for 10 turns at seeds 42, 1337, and 2026 (9 sessions, 90 turns). The v1 shootout above is unchanged.
+
+- **Turn-10 hidden tests: 119/156 (76.3%).** Per seed, `job_ledger` finished **19/19, 2/19, 19/19**; `expr_engine` 16/17, 15/17, 15/17; `config_vault` 12/16, 11/16, 10/16.
+- **Decode speed held out to 14,557 tokens:** 171.96 tok/s mean effective decode with DFlash-2 (`--spec 4`), range 146.76–197.23 tok/s. TTFT 0.668–3.323 s (mean 1.773 s).
+- **Single-config baseline:** AD-IQ2 + `--kv int8` only, with no BF16/Q4 control yet. History was state-compacted on Turns 2–10 (details in the addendum).
+
+Full write-up, exact launch flags, disclosures, and raw tables: [GV1_1_DEEP_TORTURE.md](GV1_1_DEEP_TORTURE.md).
+
+![Gv1.1DT radar: three seeds on six 0-100 axes, quant AD-IQ2](gv1_1_dt/gv1_1_dt_radar.png)
+
+![Gv1.1DT Turn-10 hidden pass rate by seed and decode speed versus context, quant AD-IQ2](gv1_1_dt/gv1_1_dt_bars_and_speed.png)
+
 ## Why we built this (Replacing 9B Fast with 35B MoE)
 
 The daily local assistant was a 9B "Fast" model. The goal of this work was to replace that 9B daily driver with Qwen4-35B-A3B, a 35B mixture-of-experts model, on the same single 8 GB RTX 3070 Ti, without giving up fast interactive speed.
@@ -153,6 +167,8 @@ Storage speed does not change decode tok/s once the model is loaded. A faster SS
 | shootout_prompts.csv | Per-prompt results for P06, P07, and P08 (36 rows) |
 | shootout_summary.csv | One summary row per arm, including P07 12/12 and 150.38 tok/s |
 | qwen4-3070ti-leaderboard.png | Share image of the leaderboard |
+| GV1_1_DEEP_TORTURE.md | Gauntlet v1.1 Deep Torture addendum: 10-turn agentic coding results, flags, and disclosures |
+| gv1_1_dt/ | Gv1.1DT charts, sanitized summary, per-turn metrics, and telemetry |
 | LICENSE | MIT license |
 | .gitignore | Ignore local Python, result, and log files |
 | .github/workflows/ci.yml | Syntax, result-integrity, and privacy checks |
